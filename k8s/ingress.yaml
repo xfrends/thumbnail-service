@@ -1,0 +1,19 @@
+# Optional: opens the dashboard through Traefik. The Cloudflare tunnel needs a public hostname with the same name.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: thumbnail-service
+  namespace: apps
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: thumbnail.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: thumbnail-service
+                port:
+                  name: http

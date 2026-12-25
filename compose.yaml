@@ -1,0 +1,18 @@
+services:
+  thumbnail-service:
+    image: ghcr.io/xfrends/thumbnail-service:latest
+    build: . # only used with: docker compose up --build
+    restart: unless-stopped
+    init: true
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PORT: 8787 # inside the container; PORT in .env picks the port on the host
+    ports:
+      - "${PORT:-8787}:8787"
+    volumes:
+      - thumbnails:/data
+
+volumes:
+  thumbnails:

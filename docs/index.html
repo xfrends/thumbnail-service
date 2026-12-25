@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thumbnail Generator: dari judul jadi thumbnail</title>
+<meta name="description" content="Buat thumbnail artikel 1200×630 dari judul saja, lewat dashboard atau REST API. Self-hosted, dengan warna dan font brand Anda.">
+<meta name="theme-color" content="#1c1b1c">
+<link rel="canonical" href="https://xfrends.github.io/thumbnail-service/">
+<link rel="alternate" hreflang="id" href="https://xfrends.github.io/thumbnail-service/">
+<link rel="alternate" hreflang="en" href="https://xfrends.github.io/thumbnail-service/en/">
+<link rel="alternate" hreflang="x-default" href="https://xfrends.github.io/thumbnail-service/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Thumbnail Generator">
+<meta property="og:url" content="https://xfrends.github.io/thumbnail-service/">
+<meta property="og:title" content="Thumbnail Generator: dari judul jadi thumbnail">
+<meta property="og:description" content="Buat thumbnail artikel 1200×630 dari judul saja, lewat dashboard atau REST API. Self-hosted, dengan warna dan font brand Anda.">
+<meta property="og:locale" content="id_ID">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:image" content="https://xfrends.github.io/thumbnail-service/og/home.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Thumbnail Generator: dari judul jadi thumbnail">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" sizes="any" href="icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="preload" href="fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Thumbnail Generator", "description": "Buat thumbnail artikel 1200×630 dari judul saja, lewat dashboard atau REST API. Self-hosted, dengan warna dan font brand Anda.", "url": "https://xfrends.github.io/thumbnail-service/", "image": "https://xfrends.github.io/thumbnail-service/og/home.png", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux", "author": {"@type": "Person", "name": "Frendi Triarista", "url": "https://frendi.web.id"}}</script>
+</head>
+<body>
+<a class="skip" href="#main">Langsung ke isi</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><svg class="mark" aria-hidden="true" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#2f5bc4"/><rect x="6" y="9" width="20" height="14" rx="3" fill="#fff"/><circle cx="20" cy="16" r="3.5" fill="#2f5bc4"/></svg>Thumbnail Generator</a>
+    <nav>
+      <a class="nl" href="#features">Fitur</a><a class="nl" href="#api">API</a><a class="nl" href="#faq">FAQ</a>
+      <span class="lang" role="group" aria-label="Pilih bahasa"><span aria-current="true">ID</span><a href="en/" lang="en" hreflang="en">EN</a></span>
+      <a class="gh" href="https://github.com/xfrends/thumbnail-service" aria-label="Kode sumber di GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
+      <a class="btn sm" href="#install">Pasang</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <div class="panels">
+    <section class="panel hero">
+      <div class="text">
+        <h1>Dari judul, jadi thumbnail.</h1>
+        <p class="lede">Tulis judulnya. AI menggambar ilustrasinya, dan kartunya disusun dengan warna dan font brand Anda.</p>
+        <div class="cta">
+          <a class="btn" href="#install"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>Pasang</a>
+          <a class="btn ghost" href="#features">Lihat fiturnya</a>
+        </div>
+        <p class="meta">Self-hosted · WebP, PNG, JPEG · Open source, MIT</p>
+      </div>
+      <div class="scene" aria-hidden="true">
+        <div class="paper"></div><div class="stack"><img class="shot" style="--n:0" src="screenshots/card-split.webp" alt="" width="1200" height="630"><img class="shot" style="--n:1" src="screenshots/card-cover.webp" alt="" width="1200" height="630"><img class="shot" style="--n:2" src="screenshots/card-spotlight.webp" alt="" width="1200" height="630"><img class="shot" style="--n:3" src="screenshots/card-type.webp" alt="" width="1200" height="630"></div><div class="act" style="--n:0"><span style="--i:0"><em>POST</em> /api/thumbnails</span><span style="--i:1"><em>title</em>     Backups Without the Hassle</span><span style="--i:2"><em>template</em>  split</span><span style="--i:3"><b>✓</b> 1200 × 630</span></div><div class="act" style="--n:1"><span style="--i:0"><em>POST</em> /api/thumbnails</span><span style="--i:1"><em>title</em>     What Runs in My Homelab</span><span style="--i:2"><em>template</em>  cover</span><span style="--i:3"><b>✓</b> 1200 × 630</span></div><div class="act" style="--n:2"><span style="--i:0"><em>POST</em> /api/thumbnails</span><span style="--i:1"><em>title</em>     Automate the Boring Parts with n8n</span><span style="--i:2"><em>template</em>  spotlight</span><span style="--i:3"><b>✓</b> 1200 × 630</span></div><div class="act" style="--n:3"><span style="--i:0"><em>POST</em> /api/thumbnails</span><span style="--i:1"><em>title</em>     Why SQLite Is Enough</span><span style="--i:2"><em>template</em>  type</span><span style="--i:3"><b>✓</b> 1200 × 630</span></div>
+      </div>
+    </section>
+
+    <section class="panel" id="features">
+      <h2>Konsisten di setiap artikel</h2>
+      <div class="cards">
+        <div class="card-link"><svg viewBox="0 0 320 190" aria-hidden="true"><rect class="a-body" x="64" y="34" width="192" height="122" rx="14"/><path class="a-cut" d="M84 78h62M84 98h44"/><path class="a-dot" d="m206 62 30 16v34l-30 16-30-16V78z"/></svg><h3>Lima template</h3><p>Empat dengan ilustrasi AI, satu hanya teks tanpa memakai kuota.</p></div>
+        <div class="card-link"><svg viewBox="0 0 320 190" aria-hidden="true"><rect class="a-body" x="82" y="24" width="156" height="142" rx="14"/><circle class="a-dot" cx="124" cy="66" r="16"/><circle cx="166" cy="66" r="16" fill="#222021"/><circle cx="206" cy="66" r="14" fill="none" stroke="#bdb6b1" stroke-width="3"/><path class="a-cut" d="M108 108h104M108 132h62"/></svg><h3>Brand dari URL</h3><p>Warna, font, dan logo dibaca dari situs Anda.</p></div>
+        <div class="card-link"><svg viewBox="0 0 320 190" aria-hidden="true"><path class="a-body" d="M92 34h136a14 14 0 0 1 14 14v72a14 14 0 0 1-14 14h-72l-32 28v-28H92a14 14 0 0 1-14-14V48a14 14 0 0 1 14-14z"/><path class="a-cut" d="M102 66h96M102 90h52"/><path class="a-line" d="m180 100 10 10 20-22"/></svg><h3>Revisi lewat komentar</h3><p>Tulis yang perlu diubah. Versi lama tetap tersimpan.</p></div>
+        <div class="card-link"><svg viewBox="0 0 320 190" aria-hidden="true"><rect class="a-body" x="82" y="24" width="156" height="142" rx="14"/><path class="a-line" d="m126 72-22 23 22 23M194 72l22 23-22 23M172 62l-24 66"/></svg><h3>REST API</h3><p>Panggil dari n8n atau aplikasi apa pun dengan API key.</p></div>
+      </div>
+    </section>
+
+    <section class="panel split flip">
+      <div class="text"><h2>Belum pas? Tinggal komentar</h2><p class="lede">AI mengubah yang diminta. Ganti judul atau template kapan saja.</p></div>
+      <img src="screenshots/revise.webp" alt="Halaman detail thumbnail dengan tiga versi dan form revisi" width="1920" height="1200" loading="lazy">
+    </section>
+
+    <section class="panel split">
+      <div class="text"><h2>Satu brand, semua kartu</h2><p class="lede">Atur sekali, semua template ikut. Warna teks dihitung agar selalu terbaca.</p></div>
+      <img src="screenshots/brand.webp" alt="Pengaturan brand Acme dengan pratinjau lima template" width="1920" height="1200" loading="lazy">
+    </section>
+
+    <section class="panel split flip tint" id="api">
+      <div class="text"><h2>Satu request, satu thumbnail</h2><p class="lede">Dokumentasi API di dashboard siap disalin ke asisten AI Anda.</p><div class="code"><pre tabindex="0">curl -X POST http://localhost:8787/api/thumbnails \
+  -H "Authorization: Bearer $API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"title": "Backups Without the Hassle"}'</pre><button type="button" class="copy" data-done="Tersalin">Salin</button></div></div>
+      <img src="screenshots/integrations.webp" alt="Halaman Integrations: API key dan dokumentasi API" width="1920" height="1035" loading="lazy">
+    </section>
+
+    <section class="panel" id="how">
+      <h2>Cara kerja</h2>
+      <div class="flow">
+        <div class="node"><b>Judul</b>dari dashboard, n8n, atau API</div>
+        <div class="node core"><b>Thumbnail Generator</b>menyusun prompt, menyimpan versi</div>
+        <div class="outs"><div class="out"><code>Workers AI</code><span><b>Ilustrasi</b> · FLUX di Cloudflare</span></div><div class="out"><code>Satori</code><span><b>Kartu</b> · judul, warna, dan logo brand</span></div><div class="out"><code>resvg</code><span><b>Gambar</b> · 1200×630 siap unduh</span></div></div>
+      </div>
+    </section>
+
+    <section class="panel" id="install">
+      <h2>Mulai dalam tiga langkah</h2>
+      <ol class="steps">
+        <li><h3>Jalankan</h3><p>Tidak ada yang perlu diisi sebelumnya.</p><div class="code"><pre tabindex="0">curl -fsSLO https://raw.githubusercontent.com/xfrends/thumbnail-service/main/compose.yaml
+docker compose up -d</pre><button type="button" class="copy" data-done="Tersalin">Salin</button></div></li>
+        <li><h3>Buat akun</h3><p>Buka alamat ini. Pendaftaran tertutup setelah akun pertama.</p><div class="code"><pre tabindex="0">http://localhost:8787</pre><button type="button" class="copy" data-done="Tersalin">Salin</button></div></li>
+        <li><h3>Isi key Cloudflare</h3><p>Di <b>Settings</b>, isi account ID dan API token dengan izin Workers AI (Read dan Edit). Setelah itu, tekan <b>Create</b>.</p></li>
+      </ol>
+      <details><summary>Di k3s, atau server ARM</summary><p>Manifest dan langkahnya ada di <a href="https://github.com/xfrends/thumbnail-service#readme">README</a>.</p></details>
+    </section>
+
+    <section class="panel faq" id="faq">
+      <div><h2>Pertanyaan umum</h2><p class="lede">Belum terjawab? Buka <a href="https://github.com/xfrends/thumbnail-service/issues">Issues</a>.</p></div>
+      <div><details><summary>Apakah berbayar?</summary><p>Aplikasinya tidak. Ilustrasi memakai kuota Workers AI di akun Cloudflare Anda sendiri.</p></details><details><summary>Bisa dipakai tanpa Cloudflare?</summary><p>Bisa, dengan template Typography yang hanya berisi teks.</p></details><details><summary>Apa yang dikirim ke Cloudflare?</summary><p>Judul, ringkasan, tag, komentar revisi, dan deskripsi gambar. Kartunya sendiri disusun di server Anda.</p></details><details><summary>Di mana gambarnya disimpan?</summary><p>Di volume Docker di server Anda, bersama database SQLite. Cadangkan volume itu.</p></details><details><summary>Bisa menambah template?</summary><p>Bisa. Tambahkan satu objek di <code>src/templates.ts</code>; API dan dashboard langsung mengikutinya.</p></details></div>
+    </section>
+
+    <section class="panel" id="limits">
+      <h2>Batasan</h2>
+      <ul class="limits"><li>Ukuran kartu tetap 1200×630.</li><li>Bila kuota harian Workers AI habis, hanya template teks yang bisa dibuat.</li><li>Hasil baca brand dari URL adalah perkiraan; periksa dulu sebelum disimpan.</li><li>Satu instance saja, karena datanya di SQLite.</li></ul>
+    </section>
+  </div>
+
+  <section class="night cta-band">
+    <div class="wrap">
+      <h2>Siap mencoba?</h2>
+      <p>Thumbnail pertama Anda tinggal satu judul lagi.</p>
+      <a class="btn" href="#install"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>Pasang</a>
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div><a class="brand" href="./"><svg class="mark" aria-hidden="true" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#2f5bc4"/><rect x="6" y="9" width="20" height="14" rx="3" fill="#fff"/><circle cx="20" cy="16" r="3.5" fill="#2f5bc4"/></svg>Thumbnail Generator</a><p>Buat thumbnail artikel 1200×630 dari judul saja, lewat dashboard atau REST API. Self-hosted, dengan warna dan font brand Anda.</p></div>
+      <div><h4>Halaman</h4><ul><li><a href="#features">Fitur</a></li><li><a href="#api">API</a></li><li><a href="#faq">FAQ</a></li><li><a href="#install">Pasang</a></li></ul></div>
+      <div><h4>Sumber</h4><ul><li><a href="https://github.com/xfrends/thumbnail-service">Kode sumber</a></li><li><a href="https://github.com/xfrends/thumbnail-service#readme">README</a></li><li><a href="https://github.com/xfrends/thumbnail-service/issues">Laporkan bug</a></li></ul></div>
+    </div>
+    <div class="legal">
+      <span>Dibuat oleh <a href="https://frendi.web.id">Frendi Triarista</a></span>
+      <span>Open source dengan <a href="https://github.com/xfrends/thumbnail-service/blob/main/LICENSE">lisensi MIT</a>.</span>
+    </div>
+  </div>
+</footer>
+<script>
+document.querySelectorAll('.copy').forEach(function (b) {
+  var label = b.textContent;
+  b.addEventListener('click', function () {
+    navigator.clipboard.writeText(b.parentNode.querySelector('pre').textContent).then(function () {
+      b.textContent = b.getAttribute('data-done');
+      setTimeout(function () { b.textContent = label; }, 1600);
+    }, function () {});
+  });
+});
+</script>
+</body>
+</html>

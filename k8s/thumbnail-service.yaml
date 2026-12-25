@@ -1,0 +1,112 @@
+# Needs the secret ghcr (image pull) in the same namespace first, see "k3s" in README.md. Platform keys are entered on the dashboard.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: thumbnail-service-data
+  namespace: apps
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: thumbnail-service
+  namespace: apps
+  labels:
+    app: thumbnail-service
+spec:
+  # One pod only: SQLite on a ReadWriteOnce volume.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: thumbnail-service
+  template:
+    metadata:
+      labels:
+        app: thumbnail-service
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      imagePullSecrets:
+        - name: ghcr
+      nodeSelector:
+        kubernetes.io/arch: amd64 # the image is only built for amd64
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: thumbnail-service
+          image: ghcr.io/xfrends/thumbnail-service:latest
+          imagePullPolicy: Always
+          envFrom:
+            - secretRef:
+                name: thumbnail-service # optional: the same keys from the environment
+                optional: true
+          env:
+            - name: PORT # wins over a PORT in the secret
+              value: "8787"
+          ports:
+            - name: http
+              containerPort: 8787
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 20m
+              memory: 128Mi
+            limits:
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: thumbnail-service-data
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: thumbnail-service
+  namespace: apps
+spec:
+  selector:
+    app: thumbnail-service
+  ports:
+    - name: http
+      port: 8787
+      targetPort: http

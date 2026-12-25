@@ -1,0 +1,76 @@
+name: Test and publish image
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: image
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+
+  image:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:sha-${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Try the image
+        run: |
+          # Same restrictions as k8s/thumbnail-service.yaml.
+          docker run -d --name app -p 8787:8787 --user 1000:1000 --read-only --tmpfs /tmp --cap-drop ALL \
+            --security-opt no-new-privileges --memory 768m -v data:/data "$IMAGE:latest"
+          trap 'docker logs app' EXIT
+          curl -fsS --retry 15 --retry-delay 1 --retry-all-errors http://127.0.0.1:8787/health
+          # No configuration: register, then use the session.
+          curl -fsS -c cookies -H 'Content-Type: application/json' \
+            -d '{"email":"ci@example.com","password":"ci only password"}' http://127.0.0.1:8787/api/setup
+          curl -fsS -b cookies -H 'Content-Type: application/json' \
+            -d '{"title":"Tes image","template":"type"}' http://127.0.0.1:8787/api/thumbnails
+          curl -fsS -b cookies -o card.webp http://127.0.0.1:8787/api/thumbnails/1/versions/1/image
+          file card.webp | grep -q 1200x630
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push
+        run: docker push --all-tags "$IMAGE"

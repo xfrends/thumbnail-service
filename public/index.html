@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thumbnail generator</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script data-cfasync="false" type="module" src="/app.js"></script>
+</head>
+<body>
+  <main id="login" class="login" hidden>
+    <form id="login-form" class="card">
+      <img src="/icon.svg" alt="" width="40" height="40">
+      <h1>Sign in</h1>
+      <label for="login-email">Email</label>
+      <input id="login-email" type="email" autocomplete="username" maxlength="200" required>
+      <label for="login-password">Password</label>
+      <input id="login-password" type="password" autocomplete="current-password" maxlength="200" required>
+      <div id="login-code-row" hidden>
+        <label for="login-code">Authenticator code</label>
+        <input id="login-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" title="6-digit code from your authenticator app" maxlength="7">
+      </div>
+      <button class="primary">Sign in</button>
+      <p class="error" role="alert"></p>
+    </form>
+  </main>
+
+  <main id="setup" class="login" hidden>
+    <form id="setup-form" class="card">
+      <img src="/icon.svg" alt="" width="40" height="40">
+      <h1>Create account</h1>
+      <label for="setup-email">Email</label>
+      <input id="setup-email" type="email" autocomplete="username" maxlength="200" required>
+      <label for="setup-password">Password, 12+ characters</label>
+      <input id="setup-password" type="password" autocomplete="new-password" minlength="12" maxlength="200" required>
+      <label for="setup-repeat">Repeat password</label>
+      <input id="setup-repeat" type="password" autocomplete="new-password" maxlength="200" required>
+      <button class="primary">Create account</button>
+      <p class="error" role="alert"></p>
+    </form>
+  </main>
+
+  <div id="shell" class="shell" hidden>
+    <aside>
+      <a class="product" href="#/"><img src="/icon.svg" alt="" width="26" height="26">Thumbnail</a>
+      <a class="button primary make" href="#/new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Create</span></a>
+      <nav aria-label="Menu">
+        <a href="#/" data-nav="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5.5v-6h-5v6H4z"/></svg>Dashboard</a>
+        <a href="#/thumbnails" data-nav="gallery"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 15l4.5-4.5 4 4 2.5-2.5 5 5"/></svg>Thumbnails</a>
+        <a href="#/brands" data-nav="brands"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg>Brands</a>
+        <a href="#/integrations" data-nav="integrations"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v4a6 6 0 01-12 0zM12 18v3"/></svg>Integrations</a>
+        <a href="#/settings" data-nav="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 9.500a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM9 19.500a2.500 2.500 0 100-5 2.500 2.500 0 000 5z"/></svg>Settings</a>
+        <a href="#/profile" data-nav="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 20.5c.8-3.800 3.700-5.500 7.500-5.500s6.700 1.700 7.500 5.500"/></svg>Profile</a>
+      </nav>
+      <button type="button" class="quiet logout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M11 8l-4 4 4 4M7 12h9"/></svg>Sign out</button>
+    </aside>
+
+    <main>
+      <section id="home" class="railed" hidden>
+        <div class="page">
+          <h1>Dashboard</h1>
+          <p id="ai-missing" class="notice" hidden>Illustrations are off. <a href="#/settings">Connect Cloudflare</a></p>
+          <div id="quick" class="quick"></div>
+          <div id="stats" class="stats">
+            <div class="bar"><h2>Last 14 days</h2><p class="hero"><b id="stats-total"></b> <span>images</span></p></div>
+            <div id="chart" class="chart"></div>
+          </div>
+          <div class="bar tight"><h2>Recent</h2><a class="more" href="#/thumbnails">View all</a></div>
+          <div id="recent" class="rows"></div>
+        </div>
+        <div class="rail">
+          <h2>Default brand</h2>
+          <div id="brand-card"></div>
+          <a class="dashed" href="#/brands/new">Add brand</a>
+        </div>
+      </section>
+
+      <section id="gallery" hidden>
+        <div class="page">
+        <div class="bar"><h1>Thumbnails</h1><form id="search-form" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 17.500a7 7 0 100-14 7 7 0 000 14zM15.700 15.700L20.500 20.500"/></svg><input id="search" type="search" placeholder="Search thumbnails" aria-label="Search thumbnails"></form></div>
+        <div id="gallery-grid" class="grid"></div>
+        <div id="gallery-empty" class="empty" hidden><p></p><a class="button primary" href="#/new">Create thumbnail</a></div>
+        </div>
+      </section>
+
+      <section id="create" class="railed" hidden>
+        <div class="page">
+        <a class="back" href="#/thumbnails"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Thumbnails</a>
+        <h1>Create thumbnail</h1>
+          <fieldset form="create-form"><legend>Template</legend><div class="templates" data-name="create-template" data-form="create-form"></div></fieldset>
+        </div>
+        <form id="create-form" class="rail">
+          <div>
+            <label for="title">Title</label>
+            <textarea id="title" rows="2" maxlength="200" required></textarea>
+            <label for="category">Category <span>(optional)</span></label>
+            <input id="category" maxlength="40" placeholder="Blog">
+            <label for="summary">Summary <span>(optional)</span></label>
+            <textarea id="summary" rows="4" maxlength="1000"></textarea>
+            <label for="brand">Brand</label>
+            <select id="brand"></select>
+            <button class="primary wide">Create thumbnail</button>
+            <p class="error" role="alert"></p>
+          </div>
+        </form>
+      </section>
+
+      <section id="detail" class="railed" hidden>
+        <div class="page">
+        <a class="back" href="#/thumbnails"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Thumbnails</a>
+        <div class="bar">
+          <h1 id="detail-title"></h1>
+          <div class="actions">
+            <button id="delete" class="quiet">Delete</button>
+            <select id="format" aria-label="Download format"><option value="webp">WebP</option><option value="png">PNG</option><option value="jpeg">JPEG</option></select>
+            <a id="download" class="button primary" download>Download</a>
+          </div>
+        </div>
+            <img id="preview" class="preview" width="1200" height="630" alt="">
+            <div id="versions" class="versions" role="group" aria-label="Versions"></div>
+            <dl id="facts"></dl>
+        </div>
+          <form id="revise-form" class="rail">
+            <h2>Revise <span id="revise-from"></span></h2>
+            <label for="comment">Comment</label>
+            <textarea id="comment" rows="4" maxlength="1000" placeholder="e.g. only one padlock, in orange"></textarea>
+            <label for="headline">Headline</label>
+            <textarea id="headline" rows="2" maxlength="200" required></textarea>
+            <fieldset><legend>Template</legend><div class="templates" data-name="revise-template"></div></fieldset>
+            <button class="primary">Create new version</button>
+            <p class="error" role="alert"></p>
+          </form>
+      </section>
+
+      <section id="brands" hidden>
+        <div class="page">
+        <div class="bar"><h1>Brands</h1><a class="button primary" href="#/brands/new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add brand</a></div>
+        <div id="brand-grid" class="grid"></div>
+        </div>
+      </section>
+
+      <section id="brand-editor" class="railed" hidden>
+        <div class="page">
+        <a class="back" href="#/brands"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Brands</a>
+        <div class="bar"><h1 id="brand-title"></h1><button id="brand-delete" type="button" class="quiet">Delete brand</button></div>
+        <ol id="stepper" class="stepper"></ol>
+          <form id="brand-form" novalidate>
+            <div class="card" data-step="0">
+              <h2 id="import-title"></h2>
+              <p id="import-note" class="note"></p>
+              <label for="import-url">Website URL</label>
+              <div class="join"><input id="import-url" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="500" placeholder="example.com"><button id="import" type="button">Import design system</button></div>
+              <p id="import-error" class="error" role="alert"></p>
+              <p id="import-result" class="note" role="status"></p>
+            </div>
+
+            <div class="card" data-step="1">
+              <h2>Design system</h2>
+              <div class="three">
+                <div>
+                  <label for="b-accent">Accent color</label>
+                  <div class="color"><input id="b-accent" name="accent" type="color"><input id="b-accent-hex" aria-label="Accent color, hex code" maxlength="7" pattern="#[0-9a-fA-F]{6}" title="e.g. #3867d6" spellcheck="false" required></div>
+                  <div class="swatches" data-for="b-accent"></div>
+                </div>
+                <div>
+                  <label for="b-dark">Dark background</label>
+                  <div class="color"><input id="b-dark" name="dark" type="color"><input id="b-dark-hex" aria-label="Dark background, hex code" maxlength="7" pattern="#[0-9a-fA-F]{6}" title="e.g. #3867d6" spellcheck="false" required></div>
+                  <div class="swatches" data-for="b-dark"></div>
+                </div>
+                <div>
+                  <label for="b-light">Light background</label>
+                  <div class="color"><input id="b-light" name="light" type="color"><input id="b-light-hex" aria-label="Light background, hex code" maxlength="7" pattern="#[0-9a-fA-F]{6}" title="e.g. #3867d6" spellcheck="false" required></div>
+                  <div class="swatches" data-for="b-light"></div>
+                </div>
+              </div>
+              <div class="pair">
+                <div><label for="b-heading">Heading font</label><select id="b-heading" name="heading_font"></select><p id="b-heading-note" class="note small"></p></div>
+                <div><label for="b-body">Body font</label><select id="b-body" name="body_font"></select><p id="b-body-note" class="note small"></p></div>
+              </div>
+              <label for="b-radius">Corner radius <output id="b-radius-value"></output></label>
+              <input id="b-radius" name="radius" type="range" min="0" max="40">
+            </div>
+
+            <div class="card" data-step="2">
+              <h2>Identity and logo</h2>
+              <div class="pair">
+                <div><label for="b-name">Name</label><input id="b-name" name="name" maxlength="40" required></div>
+                <div><label for="b-id">ID</label><input id="b-id" name="id" maxlength="40" pattern="[a-z0-9][a-z0-9\-]*" title="Lowercase letters, digits, and hyphens" required></div>
+              </div>
+              <label for="b-url">URL text</label><input id="b-url" name="url" maxlength="60" placeholder="example.com">
+              <div class="pair">
+                <div>
+                  <span class="label">Logo on light background</span>
+                  <div class="logo-slot on-light"><img id="b-logo-image" alt="Logo on light background" hidden><span id="b-logo-empty">No logo yet</span></div>
+                  <div class="actions"><label class="button" for="b-logo">Choose file</label><input id="b-logo" class="file" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"><button id="b-logo-clear" type="button" class="quiet">Remove</button></div>
+                </div>
+                <div>
+                  <span class="label">Logo on dark background</span>
+                  <div class="logo-slot on-dark"><img id="b-logo-dark-image" alt="Logo on dark background" hidden><span id="b-logo-dark-empty">No logo yet</span></div>
+                  <div class="actions"><label class="button" for="b-logo-dark">Choose file</label><input id="b-logo-dark" class="file" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"><button id="b-logo-dark-clear" type="button" class="quiet">Remove</button></div>
+                </div>
+              </div>
+              <div id="found-logos" hidden><span class="label">Found on the site</span><div class="logo-options"></div></div>
+              <label for="b-mark">Without a logo</label><select id="b-mark" name="mark"><option value="text">Name only</option><option value="code">&lt;name /&gt;</option></select>
+            </div>
+
+            <div class="card" data-step="3">
+              <h2>Style and template</h2>
+              <label for="b-style">AI illustration style <span>(optional)</span></label>
+              <textarea id="b-style" name="illustration_style" rows="2" maxlength="300" placeholder="Clean minimal 3D render, smooth blank surfaces."></textarea>
+              <label for="b-template">Default template</label><select id="b-template" name="default_template"></select>
+              <label class="check"><input id="b-default" name="is_default" type="checkbox"> Set as default brand</label>
+            </div>
+
+            <div class="footer">
+              <button id="step-back" type="button">Back</button>
+              <button id="step-next" class="primary"></button>
+            </div>
+            <p id="brand-error" class="error" role="alert"></p>
+          </form>
+        </div>
+        <div class="rail"><h2>Preview</h2><div id="brand-previews"></div></div>
+      </section>
+
+      <section id="integrations" hidden>
+        <div class="page">
+          <h1>Integrations</h1>
+          <div class="card">
+            <h2>API keys</h2>
+            <form id="key-form">
+              <label for="key-name">Name</label>
+              <div class="join"><input id="key-name" maxlength="60" placeholder="e.g. n8n" autocomplete="off" required><button class="primary">Create key</button></div>
+              <p class="error" role="alert"></p>
+            </form>
+            <div id="key-new" class="key-new" role="status" hidden>
+              <p><b id="key-new-title"></b> Shown only once.</p>
+              <div class="join"><input id="key-value" aria-label="New API key" readonly spellcheck="false"><button id="key-copy" type="button" class="primary">Copy key</button></div>
+            </div>
+            <div id="key-list" class="keys"></div>
+          </div>
+          <div class="card docs">
+            <div class="bar"><h2>API documentation</h2><div class="actions"><button id="docs-download" type="button">Download .md</button><button id="docs-copy" type="button" class="primary">Copy for AI</button></div></div>
+            <label for="base-url">Base URL</label>
+            <div class="join row-always"><input id="base-url" readonly><button id="base-copy" type="button">Copy</button></div>
+            <details><summary>View documentation</summary><pre id="docs" tabindex="0" aria-label="API documentation content"></pre></details>
+            <p id="docs-error" class="error" role="alert"></p>
+          </div>
+        </div>
+      </section>
+
+      <section id="settings" hidden>
+        <div class="page">
+        <h1>Settings</h1>
+        <div class="stack">
+          <form id="cloudflare-form" class="card" autocomplete="off">
+            <h2>Cloudflare Workers AI <span class="badge"></span></h2>
+            <label for="cf-account">Account ID</label>
+            <input id="cf-account" maxlength="40" spellcheck="false" autocapitalize="off" placeholder="32 characters" required>
+            <label for="cf-token">API token</label>
+            <input id="cf-token" type="password" autocomplete="off" maxlength="500">
+            <div class="actions"><button class="primary">Verify and save</button><button type="button" class="quiet remove" hidden>Remove</button></div>
+            <p class="error" role="alert"></p>
+            <p class="note small"><a href="https://dash.cloudflare.com/profile/api-tokens" target="_blank" rel="noreferrer">Create a token</a> with Workers AI Read and Edit.</p>
+          </form>
+        </div>
+        </div>
+      </section>
+
+      <section id="profile" hidden>
+        <div class="page">
+        <div class="bar profile-bar"><div><h1>Profile</h1></div><button type="button" class="logout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M11 8l-4 4 4 4M7 12h9"/></svg>Sign out</button></div>
+        <div class="settings">
+          <div class="setting">
+            <div><h2>Email</h2></div>
+            <form id="email-form" class="card">
+              <p><b id="account-email"></b></p>
+              <div><label for="new-email">New email</label><input id="new-email" type="email" autocomplete="email" maxlength="200" required></div>
+              <div><label for="email-password">Current password</label><input id="email-password" type="password" autocomplete="current-password" maxlength="200" required></div>
+              <p class="error" role="alert"></p>
+              <button class="primary">Change email</button>
+            </form>
+          </div>
+
+          <div class="setting">
+            <div><h2>Password</h2></div>
+            <div class="card">
+              <button type="button" id="password-start" data-open="password-form">Change password</button>
+              <form id="password-form" hidden>
+                <input type="email" id="password-username" autocomplete="username" hidden>
+                <div><label for="new-password">New password, 12+ characters</label><input id="new-password" type="password" autocomplete="new-password" maxlength="200" minlength="12" required></div>
+                <div><label for="repeat-password">Repeat new password</label><input id="repeat-password" type="password" autocomplete="new-password" maxlength="200" required></div>
+                <div><label for="old-password">Current password</label><input id="old-password" type="password" autocomplete="current-password" maxlength="200" required></div>
+                <p class="error" role="alert"></p>
+                <div class="actions"><button class="primary">Save password</button><button type="button" data-cancel>Cancel</button></div>
+              </form>
+            </div>
+          </div>
+
+          <div class="setting">
+            <div><h2>Two-factor authentication</h2></div>
+            <div class="card">
+              <div id="totp-start">
+                <p id="totp-state"></p>
+                <div class="actions"><button type="button" id="totp-open"></button><button type="button" id="totp-off-open" class="danger" data-open="totp-off">Disable</button></div>
+                <p id="totp-error" class="error" role="alert"></p>
+              </div>
+              <form id="totp-form" hidden>
+                <ol class="steps">
+                  <li><b>Scan with your authenticator app</b>
+                    <img id="totp-qr" class="qr" alt="QR code for your authenticator app" width="200" height="200">
+                    <p class="note small"><code id="totp-secret"></code></p></li>
+                  <li><label for="totp-code">Code from the app</label><input id="totp-code" class="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" title="6-digit code from your authenticator app" maxlength="7" required></li>
+                  <li><label for="totp-password">Current password</label><input id="totp-password" type="password" autocomplete="current-password" maxlength="200" required></li>
+                </ol>
+                <p class="error" role="alert"></p>
+                <div class="actions"><button class="primary" id="totp-submit"></button><button type="button" data-cancel>Cancel</button></div>
+              </form>
+              <form id="totp-off" hidden>
+                <div><label for="totp-off-password">Current password</label><input id="totp-off-password" type="password" autocomplete="current-password" maxlength="200" required></div>
+                <p class="error" role="alert"></p>
+                <div class="actions"><button class="danger-solid">Disable</button><button type="button" data-cancel>Cancel</button></div>
+              </form>
+            </div>
+          </div>
+
+          <div class="setting">
+            <div><h2>Active sessions</h2></div>
+            <div class="card">
+              <p id="sessions"></p>
+              <button type="button" id="end-sessions">Sign out other sessions</button>
+              <p id="sessions-error" class="error" role="alert"></p>
+            </div>
+          </div>
+        </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <p id="toast" class="toast" role="status"></p>
+
+  <dialog id="confirm">
+    <form method="dialog">
+      <p></p>
+      <div class="actions"><button value="no">Cancel</button><button value="yes" class="primary"></button></div>
+    </form>
+  </dialog>
+</body>
+</html>
