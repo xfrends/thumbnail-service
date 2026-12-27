@@ -8,7 +8,7 @@ export function apiDocs({ base, brands }: { base: string; brands: Brand[] }) {
   const fallback = brands.find((brand) => brand.is_default)!;
   return `# Thumbnail API
 
-REST service that generates 1200×630 thumbnail images (Open Graph size) from a title. The illustration is AI-generated; text, colors, fonts, and logo follow the brand.
+REST service that generates 1200×630 thumbnail images (Open Graph size) from a title. The picture is an AI illustration or an image you send; text, colors, fonts, and logo follow the brand.
 
 ## Instructions for the AI building the integration
 
@@ -23,7 +23,7 @@ REST service that generates 1200×630 thumbnail images (Open Graph size) from a 
 
 - Base URL: \`${base}\`
 - Authentication: \`Authorization: Bearer <API_KEY>\` header on every \`/api/*\` path
-- Request body: JSON with \`Content-Type: application/json\`
+- Request body: JSON with \`Content-Type: application/json\`. The two endpoints that take an \`image\` also accept \`multipart/form-data\`
 - Success response: \`{"data": ...}\`. Error response: \`{"error": "message"}\` with a matching HTTP status. The image endpoints return a file, not JSON.
 
 ## Main flow
@@ -58,6 +58,20 @@ async function createThumbnail(input) {
 }
 \`\`\`
 
+## Sending your own image
+
+\`POST /api/thumbnails\` and \`POST /api/thumbnails/{id}/versions\` take an optional \`image\`: PNG, JPEG, or WebP, up to 10 MB, at least 300×300 pixels. It replaces the AI illustration, so no AI quota is used and Cloudflare does not need to be configured. Send it in one of two ways:
+
+- **File attachment** (\`multipart/form-data\`): the other fields are form fields. Repeat \`tags\` or separate them with commas; a one-off \`brand\` object is sent as a JSON string.
+- **Base64 in JSON**: \`"image": "data:image/png;base64,..."\` or only the base64 text. Image URLs are not accepted; download the file first.
+
+\`\`\`bash
+curl -X POST ${base}/api/thumbnails -H "Authorization: Bearer $THUMBNAIL_API_KEY" \\
+  -F title="Self-Hosted Backups Without the Hassle" -F template=window -F image=@screenshot.png
+\`\`\`
+
+The image is cropped to fill the space in the template, around its most striking part; \`window\` keeps the top, for screenshots. Text-only templates refuse an image with \`422\`. Later versions keep the image, also with another template.
+
 ## Endpoints
 
 ### POST /api/thumbnails
@@ -71,6 +85,7 @@ Creates a thumbnail. Returns \`201\` with the thumbnail object.
 | \`category\` | string, max 40 | Optional, default \`Blog\`. Shown in small text on some templates |
 | \`tags\` | string[], max 30, each max 60 | Optional. Helps the AI choose the illustration |
 | \`template\` | string | Optional. Template ID, defaults to the brand's template |
+| \`image\` | file or base64 string | Optional. Your own image instead of an AI illustration, see "Sending your own image" |
 | \`brand\` | string or object | Optional. Brand ID, or a one-off brand object such as \`{"name":"Example","accent":"#0f9d58"}\`. Default \`${fallback.id}\` |
 
 Example response:
@@ -83,7 +98,7 @@ Example response:
     "brand": { "id": "${fallback.id}", "name": ${JSON.stringify(fallback.name)} },
     "versions": [{
       "version": 1, "template": "split", "headline": "Self-Hosted Backups Without the Hassle", "scene": "A small server next to a vault.",
-      "comment": null, "from_version": null, "created_at": "2026-01-31T08:00:08.000Z",
+      "comment": null, "from_version": null, "image_source": "ai", "created_at": "2026-01-31T08:00:08.000Z",
       "image_url": "/api/thumbnails/1/versions/1/image",
       "images": {
         "webp": "/api/thumbnails/1/versions/1/image?format=webp",
@@ -95,15 +110,19 @@ Example response:
 }
 \`\`\`
 
+\`image_source\` is \`ai\`, \`upload\`, or \`null\` when there is no picture.
+
 ### POST /api/thumbnails/{id}/versions
 
-Creates a new version. Provide at least one of \`comment\`, \`headline\`, or \`template\`. Returns \`201\` with the thumbnail object including all versions.
+Creates a new version. Provide at least one of \`comment\`, \`headline\`, \`template\`, \`image\`, or \`generate\`. Returns \`201\` with the thumbnail object including all versions.
 
 | Field | Type | Description |
 |---|---|---|
-| \`comment\` | string, max 1000 | Revision request in plain language, for example "make the object orange" |
+| \`comment\` | string, max 1000 | Revision request in plain language, for example "make the object orange". Uses the AI. When the image was uploaded, it can only change the headline |
 | \`headline\` | string, max 200 | New headline text on the image |
 | \`template\` | string | ID of another template |
+| \`image\` | file or base64 string | Your own image, replaces the current picture |
+| \`generate\` | boolean | \`true\` draws a new AI illustration, also in place of an uploaded image. Not together with \`image\` |
 | \`from\` | number | Optional. Version number to start from, default the latest version |
 
 ### GET /api/thumbnails
@@ -124,7 +143,28 @@ Deletes a thumbnail and all of its versions. This cannot be undone.
 
 ### GET /api/templates
 
-List of templates: \`id\`, \`name\`, \`description\`, \`uses_ai\`, \`preview_url\`.
+All templates, so your system can let its users choose one. Send the chosen \`id\` as \`template\` when creating a thumbnail.
+
+| Query | Description |
+|---|---|
+| \`brand\` | Optional brand ID. Samples use its colors, fonts, and logo. Default the default brand |
+| \`previews\` | \`true\` adds \`preview\`: the sample image as a data URL that works directly in \`<img src>\`. Default \`false\` |
+
+| Field | Description |
+|---|---|
+| \`id\`, \`name\`, \`description\` | ID to send, display name, and layout |
+| \`best_for\` | What the template suits |
+| \`uses_ai\` | \`true\`: shows a picture, an AI illustration or your own \`image\` without AI. \`false\`: text only |
+| \`image\` | Space for the picture in pixels, \`{"width": 920, "height": 316}\`, or \`null\` for text only. Other shapes are cropped to fit |
+| \`is_default\` | Used by this brand when the request has no \`template\` |
+| \`preview_url\` | Sample image, requires the key |
+| \`preview\` | Sample image as a data URL, only with \`previews=true\` |
+
+Call it from your server and cache the result; with \`previews=true\` the first call can take several seconds. Colors come from the brand, see \`GET /api/brands\`.
+
+\`\`\`bash
+curl "${base}/api/templates?brand=${fallback.id}&previews=true" -H "Authorization: Bearer $THUMBNAIL_API_KEY"
+\`\`\`
 
 ### GET /api/templates/{id}/preview
 
@@ -179,9 +219,9 @@ Body \`{"url": "example.com"}\`. Reads colors, fonts, corner radius, name, and l
 
 ## Templates
 
-| ID | Layout | Uses AI |
-|---|---|---|
-${templates.map((item) => `| \`${item.id}\` | ${cell(item.description)} | ${item.tone ? 'yes' : 'no'} |`).join('\n')}
+| ID | Layout | Best for | Picture (AI or your own) |
+|---|---|---|---|
+${templates.map((item) => `| \`${item.id}\` | ${cell(item.description)} | ${cell(item.best_for)} | ${item.tone ? 'yes' : 'no'} |`).join('\n')}
 
 ## Currently saved brands
 
@@ -198,9 +238,9 @@ ${brands.map((brand) => `| \`${brand.id}\`${brand.is_default ? ' (default)' : ''
 | \`403\` | Endpoint is for the dashboard only | Do not call it from an integration |
 | \`404\` | Thumbnail, version, brand, or endpoint does not exist | Check the ID |
 | \`409\` | Conflicts with existing data | Read the \`error\` message |
-| \`413\` | Body is larger than 6 MB | Use a smaller logo |
+| \`413\` | Body is larger than 15 MB, or 6 MB for brands | Use a smaller image or logo |
 | \`422\` | Invalid field value | Read the \`error\` message, do not retry unchanged |
-| \`429\` | The daily AI quota may be used up, resets at 00:00 UTC | Try again later, or use the \`type\` template, which does not use AI |
+| \`429\` | The daily AI quota may be used up, resets at 00:00 UTC | Try again later, send your own \`image\`, or use a text-only template |
 | \`502\` | The AI service is failing | Wait briefly, then retry at most 3 times |
 | \`503\` | Feature is not configured, or the service is restarting | If there is an \`error\` message, report it to the user. Otherwise retry after one minute |
 
@@ -210,5 +250,7 @@ ${brands.map((brand) => `| \`${brand.id}\`${brand.is_default ? ' (default)' : ''
 2. **HTTP Request** node: \`POST ${base}/api/thumbnails\`, JSON body with \`title\` and optional fields, timeout 120000 ms.
 3. **HTTP Request** node: \`GET\` with URL \`${base}{{ $json.data.versions.at(-1).images.jpeg }}\`, same credential, Response Format **File**.
 4. Pass the binary file to the target node, for example WordPress, S3, or Google Drive.
+
+To send your own image, set the body of step 2 to **Form-Data**: \`title\` and the optional fields as Form Data, and \`image\` as **n8n Binary File** with the name of the binary field.
 `;
 }

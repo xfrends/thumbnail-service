@@ -15,7 +15,7 @@ import { AppError } from './errors.ts';
 import { convert, FORMATS, renderPreview, type Format } from './render.ts';
 import { ThumbnailService } from './service.ts';
 import { Settings } from './settings.ts';
-import type { Store, Thumbnail } from './store.ts';
+import { isUpload, type Store, type Thumbnail } from './store.ts';
 import { findTemplate, templates } from './templates.ts';
 
 const COOKIE = 'thumbnail_session';
@@ -27,13 +27,35 @@ const optional = <T extends z.ZodType>(schema: T) => schema.nullish().transform(
 
 const platformKey = z.string().trim().min(1).max(500).regex(/^[\x21-\x7e]+$/, 'contains invalid characters');
 
+const MAX_IMAGE = 10 * 1024 * 1024;
+/** A file from a form, or base64 (a data: URL is fine) in JSON. Whether it is a picture is checked when it is read. */
+const upload = z.union([
+  z.instanceof(File).refine(({ size }) => size <= MAX_IMAGE).transform(async (file) => Buffer.from(await file.arrayBuffer())),
+  z.string().transform((value) => value.replace(/^data:[^,]*,/, '').trim()).pipe(z.string().min(1).max(Math.ceil(MAX_IMAGE / 3) * 4).regex(/^[\w+/=\s-]+$/)).transform((value) => Buffer.from(value, 'base64')),
+], 'must be a file or base64, 10 MB or smaller');
+
 const createBody = z.strictObject({
   title: text(200), summary: optional(z.string().trim().max(1000)),
   category: optional(z.string().trim().max(40)), tags: optional(z.array(text(60)).max(30)), template: optional(text(40)),
-  brand: optional(z.union([text(40), inlineBrand])),
+  brand: optional(z.union([text(40), inlineBrand])), image: optional(upload),
 });
-const versionBody = z.strictObject({ comment: optional(text(1000)), template: optional(text(40)), headline: optional(text(200)), from: optional(z.int().positive()) });
+const versionBody = z.strictObject({ comment: optional(text(1000)), template: optional(text(40)), headline: optional(text(200)), from: optional(z.int().positive()), image: optional(upload), generate: optional(z.boolean()) });
 const cloudflareBody = z.strictObject({ account_id: z.string().trim().toLowerCase().regex(/^[0-9a-f]{32}$/, 'must be 32 hex characters'), api_token: optional(platformKey) });
+
+/** Form fields as the JSON body would have them: empty ones left out, tags repeated or separated by commas. */
+const fromForm = (form: FormData) => {
+  const body: Record<string, unknown> = {};
+  form.forEach((value, name) => {
+    if (value === '' || (value instanceof File && !value.size && !value.name)) return; // a file input left empty
+    if (name === 'tags' && typeof value === 'string') body.tags = [...(body.tags as string[] | undefined) ?? [], ...value.split(',').map((tag) => tag.trim()).filter(Boolean)];
+    else if (Object.hasOwn(body, name)) throw new AppError(422, `${name}: sent more than once`);
+    else if (name === 'from' && /^\d+$/.test(String(value))) body.from = Number(value);
+    else if (name === 'generate' && (value === 'true' || value === 'false')) body.generate = value === 'true';
+    else if (name === 'brand' && typeof value === 'string' && value.trim().startsWith('{')) try { body.brand = JSON.parse(value); } catch { throw new AppError(422, 'brand: must be an ID or a JSON object'); }
+    else body[name] = value;
+  });
+  return body;
+};
 
 const idParam = (value: string) => {
   if (!/^\d{1,12}$/.test(value)) throw new AppError(404, 'Not found');
@@ -44,9 +66,9 @@ const idParam = (value: string) => {
 const present = ({ design, brand_id, ...thumbnail }: Thumbnail) => ({
   ...thumbnail,
   brand: { id: brand_id, name: design.name },
-  versions: thumbnail.versions.map(({ card: _card, art: _art, art_tone: _tone, ...version }) => {
+  versions: thumbnail.versions.map(({ card: _card, art, art_tone, ...version }) => {
     const image_url = `/api/thumbnails/${thumbnail.id}/versions/${version.version}/image`;
-    return { ...version, image_url, images: Object.fromEntries(Object.keys(FORMATS).map((format) => [format, `${image_url}?format=${format}`])) };
+    return { ...version, image_source: art === null ? null : isUpload({ art, art_tone }) ? 'upload' : 'ai', image_url, images: Object.fromEntries(Object.keys(FORMATS).map((format) => [format, `${image_url}?format=${format}`])) };
   }),
 });
 
@@ -57,9 +79,18 @@ export function createApp(config: Config, store: Store) {
   const app = new Hono();
 
   const parse = async <T extends z.ZodType>(request: { json: () => Promise<unknown> }, schema: T): Promise<z.infer<T>> => {
-    const result = schema.safeParse(await request.json().catch(() => { throw new AppError(400, 'Body must be JSON'); }));
+    return check(await request.json().catch(() => { throw new AppError(400, 'Body must be JSON'); }), schema);
+  };
+  const check = async <T extends z.ZodType>(body: unknown, schema: T): Promise<z.infer<T>> => {
+    const result = await schema.safeParseAsync(body);
     if (!result.success) throw new AppError(422, result.error.issues.map((issue) => `${issue.path.join('.') || 'body'}: ${issue.message}`).join('; '));
     return result.data;
+  };
+
+  /** JSON, or a form with the picture as a file. */
+  const parseWithImage = async <T extends z.ZodType>(c: Context, schema: T): Promise<z.infer<T>> => {
+    if (!c.req.header('Content-Type')?.toLowerCase().startsWith('multipart/form-data')) return parse(c.req, schema);
+    return check(fromForm(await c.req.raw.formData().catch(() => { throw new AppError(400, 'Cannot read the form data'); })), schema);
   };
 
   app.onError((error, c) => {
@@ -73,8 +104,11 @@ export function createApp(config: Config, store: Store) {
     c.header('X-Frame-Options', 'DENY');
     c.header('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob:; frame-ancestors 'none'");
   });
-  // Large enough for two logos.
-  app.use('/api/*', bodyLimit({ maxSize: 6 * 1024 * 1024, onError: (c) => c.json({ error: 'Body too large' }, 413) }));
+  const limit = (megabytes: number) => bodyLimit({ maxSize: megabytes * 1024 * 1024, onError: (c) => c.json({ error: 'Body too large' }, 413) });
+  // Large enough for two logos. Pictures may be larger; their limit comes after the sign-in check.
+  const small = limit(6);
+  const withImage = /^\/api\/thumbnails(\/|$)/;
+  app.use('/api/*', (c, next) => (withImage.test(c.req.path) ? next() : small(c, next)));
 
   app.get('/health', (c) => c.json({ ok: true }));
 
@@ -105,6 +139,10 @@ export function createApp(config: Config, store: Store) {
     if (!(bearer && ((config.apiKey && same(bearer, config.apiKey)) || auth.validKey(bearer))) && !auth.valid(getCookie(c, COOKIE))) throw new AppError(401, 'Unauthorized');
     await next();
   });
+
+  // A 10 MB picture is 13.4 MB in base64.
+  const large = limit(15);
+  app.use('/api/*', (c, next) => (withImage.test(c.req.path) ? large(c, next) : next()));
 
   app.delete('/api/session', (c) => { auth.logout(getCookie(c, COOKIE)); deleteCookie(c, COOKIE, { path: '/' }); return c.json({ data: { ok: true } }); });
 
@@ -154,7 +192,22 @@ export function createApp(config: Config, store: Store) {
     return c.body(apiDocs({ base, brands: store.brands() }), 200, { 'Content-Type': 'text/markdown; charset=utf-8', 'Cache-Control': 'private, no-cache' });
   });
 
-  app.get('/api/templates', (c) => c.json({ data: templates.map(({ card: _card, wide: _wide, tone, ...item }) => ({ ...item, uses_ai: tone !== null, preview_url: `/api/templates/${item.id}/preview` })) }));
+  /** For another system to offer the choice. `previews=true` puts the samples in the answer, so its page needs no key to show them. */
+  app.get('/api/templates', async (c) => {
+    const { brand: brandId, previews = 'false' } = c.req.query();
+    if (previews !== 'true' && previews !== 'false') throw new AppError(422, 'previews must be true or false');
+    const brand = brandId ? service.brand(brandId) : store.brand()!;
+    const data = [];
+    for (const template of templates) {
+      const { id, name, description, best_for, tone, picture } = template;
+      data.push({
+        id, name, description, best_for, uses_ai: tone !== null, image: picture ? { width: picture.width, height: picture.height } : null, is_default: id === brand.default_template,
+        preview_url: `/api/templates/${id}/preview${brandId ? `?brand=${brand.id}` : ''}`,
+        ...(previews === 'true' ? { preview: `data:image/webp;base64,${(await renderPreview(template, brand)).toString('base64')}` } : {}),
+      });
+    }
+    return c.json({ data });
+  });
   app.get('/api/templates/:id/preview', async (c) => {
     const template = findTemplate(c.req.param('id'));
     if (!template) throw new AppError(404, 'Template not found');
@@ -197,10 +250,10 @@ export function createApp(config: Config, store: Store) {
   });
 
   app.get('/api/thumbnails', (c) => c.json({ data: store.list().map(present) }));
-  app.post('/api/thumbnails', async (c) => c.json({ data: present(await service.create(await parse(c.req, createBody))) }, 201));
+  app.post('/api/thumbnails', async (c) => c.json({ data: present(await service.create(await parseWithImage(c, createBody))) }, 201));
   app.get('/api/thumbnails/:id', (c) => c.json({ data: present(service.get(idParam(c.req.param('id')))) }));
   app.delete('/api/thumbnails/:id', async (c) => { await service.remove(idParam(c.req.param('id'))); return c.json({ data: { deleted: true } }); });
-  app.post('/api/thumbnails/:id/versions', async (c) => c.json({ data: present(await service.addVersion(idParam(c.req.param('id')), await parse(c.req, versionBody))) }, 201));
+  app.post('/api/thumbnails/:id/versions', async (c) => c.json({ data: present(await service.addVersion(idParam(c.req.param('id')), await parseWithImage(c, versionBody))) }, 201));
   app.get('/api/thumbnails/:id/versions/:version/image', async (c) => {
     const format = c.req.query('format') ?? 'webp';
     if (!Object.hasOwn(FORMATS, format)) throw new AppError(422, 'format must be webp, png, or jpeg');

@@ -64,7 +64,7 @@
     <section class="panel" id="features">
       <h2>Konsisten di setiap artikel</h2>
       <div class="cards">
-        <div class="card-link"><svg viewBox="0 0 320 190" aria-hidden="true"><rect class="a-body" x="64" y="34" width="192" height="122" rx="14"/><path class="a-cut" d="M84 78h62M84 98h44"/><path class="a-dot" d="m206 62 30 16v34l-30 16-30-16V78z"/></svg><h3>Lima template</h3><p>Empat dengan ilustrasi AI, satu hanya teks tanpa memakai kuota.</p></div>
+        <div class="card-link"><svg viewBox="0 0 320 190" aria-hidden="true"><rect class="a-body" x="64" y="34" width="192" height="122" rx="14"/><path class="a-cut" d="M84 78h62M84 98h44"/><path class="a-dot" d="m206 62 30 16v34l-30 16-30-16V78z"/></svg><h3>17 template</h3><p>12 dengan ilustrasi AI atau gambar Anda sendiri, 5 hanya teks tanpa memakai kuota.</p></div>
         <div class="card-link"><svg viewBox="0 0 320 190" aria-hidden="true"><rect class="a-body" x="82" y="24" width="156" height="142" rx="14"/><circle class="a-dot" cx="124" cy="66" r="16"/><circle cx="166" cy="66" r="16" fill="#222021"/><circle cx="206" cy="66" r="14" fill="none" stroke="#bdb6b1" stroke-width="3"/><path class="a-cut" d="M108 108h104M108 132h62"/></svg><h3>Brand dari URL</h3><p>Warna, font, dan logo dibaca dari situs Anda.</p></div>
         <div class="card-link"><svg viewBox="0 0 320 190" aria-hidden="true"><path class="a-body" d="M92 34h136a14 14 0 0 1 14 14v72a14 14 0 0 1-14 14h-72l-32 28v-28H92a14 14 0 0 1-14-14V48a14 14 0 0 1 14-14z"/><path class="a-cut" d="M102 66h96M102 90h52"/><path class="a-line" d="m180 100 10 10 20-22"/></svg><h3>Revisi lewat komentar</h3><p>Tulis yang perlu diubah. Versi lama tetap tersimpan.</p></div>
         <div class="card-link"><svg viewBox="0 0 320 190" aria-hidden="true"><rect class="a-body" x="82" y="24" width="156" height="142" rx="14"/><path class="a-line" d="m126 72-22 23 22 23M194 72l22 23-22 23M172 62l-24 66"/></svg><h3>REST API</h3><p>Panggil dari n8n atau aplikasi apa pun dengan API key.</p></div>
@@ -111,12 +111,12 @@ docker compose up -d</pre><button type="button" class="copy" data-done="Tersalin
 
     <section class="panel faq" id="faq">
       <div><h2>Pertanyaan umum</h2><p class="lede">Belum terjawab? Buka <a href="https://github.com/xfrends/thumbnail-service/issues">Issues</a>.</p></div>
-      <div><details><summary>Apakah berbayar?</summary><p>Aplikasinya tidak. Ilustrasi memakai kuota Workers AI di akun Cloudflare Anda sendiri.</p></details><details><summary>Bisa dipakai tanpa Cloudflare?</summary><p>Bisa, dengan template Typography yang hanya berisi teks.</p></details><details><summary>Apa yang dikirim ke Cloudflare?</summary><p>Judul, ringkasan, tag, komentar revisi, dan deskripsi gambar. Kartunya sendiri disusun di server Anda.</p></details><details><summary>Di mana gambarnya disimpan?</summary><p>Di volume Docker di server Anda, bersama database SQLite. Cadangkan volume itu.</p></details><details><summary>Bisa menambah template?</summary><p>Bisa. Tambahkan satu objek di <code>src/templates.ts</code>; API dan dashboard langsung mengikutinya.</p></details></div>
+      <div><details><summary>Apakah berbayar?</summary><p>Aplikasinya tidak. Ilustrasi memakai kuota Workers AI di akun Cloudflare Anda sendiri.</p></details><details><summary>Bisa dipakai tanpa Cloudflare?</summary><p>Bisa. Upload gambar sendiri, atau pakai template yang hanya berisi teks.</p></details><details><summary>Apa yang dikirim ke Cloudflare?</summary><p>Judul, ringkasan, tag, komentar revisi, dan deskripsi gambar. Kartunya sendiri disusun di server Anda.</p></details><details><summary>Di mana gambarnya disimpan?</summary><p>Di volume Docker di server Anda, bersama database SQLite. Cadangkan volume itu.</p></details><details><summary>Bisa menambah template?</summary><p>Bisa. Tambahkan satu objek di <code>src/templates.ts</code>; API dan dashboard langsung mengikutinya.</p></details></div>
     </section>
 
     <section class="panel" id="limits">
       <h2>Batasan</h2>
-      <ul class="limits"><li>Ukuran kartu tetap 1200×630.</li><li>Bila kuota harian Workers AI habis, hanya template teks yang bisa dibuat.</li><li>Hasil baca brand dari URL adalah perkiraan; periksa dulu sebelum disimpan.</li><li>Satu instance saja, karena datanya di SQLite.</li></ul>
+      <ul class="limits"><li>Ukuran kartu tetap 1200×630.</li><li>Bila kuota harian Workers AI habis, hanya gambar sendiri dan template teks yang bisa dipakai.</li><li>Hasil baca brand dari URL adalah perkiraan; periksa dulu sebelum disimpan.</li><li>Satu instance saja, karena datanya di SQLite.</li></ul>
     </section>
   </div>
 

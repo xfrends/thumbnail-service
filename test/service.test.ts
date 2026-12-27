@@ -245,6 +245,28 @@ test('every template renders a 1200x630 WebP, also with a long headline', async 
   }
 });
 
+test('the template list tells another system what it can choose from, with samples', async () => {
+  const { data } = await request('GET', '/api/templates');
+  assert.deepEqual(data.map((item: any) => item.id), templates.map(({ id }) => id));
+  for (const item of data) {
+    assert.ok(item.name && item.description && item.best_for && !('preview' in item), item.id);
+    assert.equal(item.image !== null, item.uses_ai, item.id);
+  }
+  await request('POST', '/api/brands', { id: 'merah', name: 'Merah', accent: '#aa0000', default_template: 'type' });
+  const branded = (await request('GET', '/api/templates?brand=merah&previews=true')).data;
+  assert.deepEqual(branded.filter((item: any) => item.is_default).map((item: any) => item.id), ['type']);
+  for (const item of branded) assert.match(item.preview, /^data:image\/webp;base64,/);
+  const type = branded.find((item: any) => item.id === 'type');
+  const sample = Buffer.from(type.preview.split(',')[1], 'base64');
+  const { width, height } = await sharp(sample).metadata();
+  assert.deepEqual([width, height], [1200, 630]);
+  const [red, green] = await sharp(sample).removeAlpha().extract({ left: 5, top: 5, width: 1, height: 1 }).raw().toBuffer();
+  assert.ok(red > 150 && green < 20, 'in the colours of the brand');
+  assert.deepEqual(Buffer.from(await (await request('GET', type.preview_url)).response.arrayBuffer()), sample);
+  assert.equal((await request('GET', '/api/templates?brand=nope')).status, 404);
+  assert.equal((await request('GET', '/api/templates?previews=ya')).status, 422);
+});
+
 test('create keeps the title as headline', async () => {
   const made = await create();
   assert.equal(made.versions[0].headline, 'Backup Self-Hosted');
@@ -285,6 +307,90 @@ test('without quota: clear error, nothing left behind, text template still works
   assert.equal(failed.status, 429); assert.match(failed.error, /daily quota/);
   assert.deepEqual((await request('GET', '/api/thumbnails')).data, []);
   assert.equal((await request('POST', '/api/thumbnails', { title: 'Tes', template: 'type' })).status, 201);
+});
+
+const picture = (width = 1600, height = 900, background: string | object = '#00ff00') => sharp({ create: { width, height, channels: 4, background: background as string } });
+const send = async (path: string, fields: Record<string, string | string[] | Buffer>) => {
+  const form = new FormData();
+  for (const [name, value] of Object.entries(fields)) {
+    if (Buffer.isBuffer(value)) form.append(name, new File([new Uint8Array(value)], 'photo.png', { type: 'image/png' }));
+    else for (const item of [value].flat()) form.append(name, item);
+  }
+  const response = await app.request(path, { method: 'POST', headers: { Authorization: `Bearer ${KEY}` }, body: form });
+  const { data, error }: any = await response.json();
+  return { status: response.status, data, error };
+};
+const pixelOf = async (url: string, left: number, top: number) => {
+  const { response } = await request('GET', `${url}?format=png`);
+  return [...(await sharp(Buffer.from(await response.arrayBuffer())).removeAlpha().extract({ left, top, width: 1, height: 1 }).raw().toBuffer())];
+};
+const isGreen = ([r, g, b]: number[]) => r < 30 && g > 220 && b < 30;
+
+test('an uploaded picture is used without AI, as a file or as base64', async () => {
+  quota = true; // any AI call would fail
+  const png = await picture().png().toBuffer();
+  const made = await send('/api/thumbnails', { title: 'Foto', summary: '', tags: ['a, b', 'c'], brand: '{"name":"Sekali"}', template: 'light', image: png });
+  assert.equal(made.status, 201, made.error);
+  assert.deepEqual([made.data.tags, made.data.brand.name, made.data.summary, made.data.versions[0].image_source, made.data.versions[0].scene], [['a', 'b', 'c'], 'Sekali', null, 'upload', null]);
+  assert.ok(isGreen(await pixelOf(made.data.versions[0].image_url, 900, 300)));
+  for (const image of [png.toString('base64'), `data:image/png;base64,${png.toString('base64')}`]) {
+    const { status, data } = await request('POST', '/api/thumbnails', { title: 'Foto', template: 'light', image });
+    assert.equal(status, 201);
+    assert.ok(isGreen(await pixelOf(data.versions[0].image_url, 900, 300)));
+  }
+  assert.deepEqual(calls, []);
+});
+
+test('every template with a picture takes an upload of any shape, also a transparent one', async () => {
+  const shapes = await Promise.all([picture(2000, 400).jpeg().toBuffer(), picture(400, 2000, { r: 0, g: 0, b: 0, alpha: 0 }).png().toBuffer(), picture(300, 300).webp().toBuffer()]);
+  for (const [index, { id, tone }] of templates.entries()) {
+    if (!tone) { assert.equal((await send('/api/thumbnails', { title: 'Foto', template: id, image: shapes[0] })).status, 422, id); continue; }
+    assert.equal((await send('/api/thumbnails', { title: 'Foto', template: id, image: shapes[index % shapes.length] })).status, 201, id);
+  }
+  // Transparent parts take the card's background, not black.
+  const clear = await send('/api/thumbnails', { title: 'Foto', template: 'light', brand: '{"name":"X","light":"#ffeecc"}', image: shapes[1] });
+  assert.ok((await pixelOf(clear.data.versions[0].image_url, 900, 300)).every((value, index) => Math.abs(value - [0xff, 0xee, 0xcc][index]) < 4));
+});
+
+test('unusable images are refused and leave nothing behind', async () => {
+  const post = (image: Buffer) => send('/api/thumbnails', { title: 'Foto', image });
+  assert.match((await post(Buffer.from('bukan gambar'))).error, /PNG, JPEG, or WebP/);
+  assert.match((await post(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900"/>'))).error, /PNG, JPEG, or WebP/);
+  assert.match((await post(await picture(299, 900).png().toBuffer())).error, /300×300/);
+  assert.match((await post((await picture().png().toBuffer()).subarray(0, 200))).error, /damaged|Cannot read/);
+  assert.match((await post(Buffer.alloc(10 * 1024 * 1024 + 1))).error, /10 MB/);
+  assert.equal((await post(Buffer.alloc(16 * 1024 * 1024))).status, 413);
+  assert.equal((await send('/api/thumbnails', { title: 'Foto', image: 'https://example.com/a.png' })).status, 422);
+  assert.equal((await send('/api/thumbnails', { title: ['Dua', 'Judul'] })).status, 422);
+  assert.equal((await send('/api/thumbnails', { title: 'Foto', nope: 'x' })).status, 422);
+  assert.equal((await request('POST', '/api/brands', { id: 'x', name: 'x'.repeat(7 * 1024 * 1024) })).status, 413, 'other bodies stay small');
+  assert.equal((await app.request('/api/thumbnails', { method: 'POST', body: new FormData() })).status, 401);
+  assert.deepEqual((await request('GET', '/api/thumbnails')).data, []);
+  assert.deepEqual(await readdir(join(dir, 'images')), []);
+});
+
+test('later versions keep an uploaded picture until another one or AI is asked for', async () => {
+  const { data: { id } } = await send('/api/thumbnails', { title: 'Foto', template: 'light', image: await picture().png().toBuffer() });
+  const versions = `/api/thumbnails/${id}/versions`;
+  const last = async (body: object) => { const { status, data, error } = await request('POST', versions, body); assert.equal(status, 201, error); return data.versions.at(-1); };
+  assert.equal((await last({ template: 'split' })).image_source, 'upload', 'also on the other background');
+  assert.equal((await last({ template: 'type' })).image_source, 'upload');
+  assert.equal((await last({ template: 'light', headline: 'Baru' })).image_source, 'upload');
+  assert.deepEqual(calls, []);
+  plan = { scene: 'A red cube.', headline: 'Pendek' };
+  const shorter = await last({ comment: 'judul dipendekkan' });
+  assert.deepEqual([shorter.headline, shorter.image_source, calls], ['Pendek', 'upload', ['direct']]);
+  assert.match((await request('POST', versions, { comment: 'jadi merah' })).error, /cannot change an uploaded picture/);
+  calls = [];
+  assert.equal((await last({ generate: true })).image_source, 'ai');
+  assert.deepEqual(calls, ['direct', 'draw']); calls = [];
+  const replaced = await send(versions, { from: '1', image: await picture(800, 800, '#00ff00').png().toBuffer() });
+  assert.equal(replaced.status, 201, replaced.error);
+  assert.deepEqual([replaced.data.versions.at(-1).image_source, replaced.data.versions.at(-1).from_version, calls], ['upload', 1, []]);
+  assert.equal((await request('POST', versions, { template: 'type', generate: true })).status, 422);
+  assert.equal((await send(versions, { generate: 'true', image: await picture().png().toBuffer() })).status, 422);
+  await request('DELETE', `/api/thumbnails/${id}`);
+  assert.deepEqual(await readdir(join(dir, 'images')), []);
 });
 
 test('versions made at the same time get their own numbers; delete removes the files', async () => {

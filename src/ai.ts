@@ -46,7 +46,7 @@ async function run(ai: Config['ai'], model: string, input: unknown): Promise<any
   if (response.ok && body?.success !== false && body?.result) return body.result;
   const detail = body?.errors?.map((item: { message: string }) => item.message).join('; ') || `HTTP ${response.status}`;
   console.error('workers ai error', model, response.status, detail);
-  if (response.status === 429) throw new AppError(429, `Workers AI rejected the request, the daily quota may be used up (resets at 00:00 UTC). Templates without an illustration still work. ${detail}`);
+  if (response.status === 429) throw new AppError(429, `Workers AI rejected the request, the daily quota may be used up (resets at 00:00 UTC). Uploaded pictures and text-only templates still work. ${detail}`);
   throw new AppError(502, `Workers AI failed: ${detail}`);
 }
 

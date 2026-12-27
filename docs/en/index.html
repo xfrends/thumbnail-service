@@ -64,7 +64,7 @@
     <section class="panel" id="features">
       <h2>Consistent across every article</h2>
       <div class="cards">
-        <div class="card-link"><svg viewBox="0 0 320 190" aria-hidden="true"><rect class="a-body" x="64" y="34" width="192" height="122" rx="14"/><path class="a-cut" d="M84 78h62M84 98h44"/><path class="a-dot" d="m206 62 30 16v34l-30 16-30-16V78z"/></svg><h3>Five templates</h3><p>Four with AI illustrations, one text-only that uses no quota.</p></div>
+        <div class="card-link"><svg viewBox="0 0 320 190" aria-hidden="true"><rect class="a-body" x="64" y="34" width="192" height="122" rx="14"/><path class="a-cut" d="M84 78h62M84 98h44"/><path class="a-dot" d="m206 62 30 16v34l-30 16-30-16V78z"/></svg><h3>17 templates</h3><p>12 with an AI illustration or your own image, 5 text-only that use no quota.</p></div>
         <div class="card-link"><svg viewBox="0 0 320 190" aria-hidden="true"><rect class="a-body" x="82" y="24" width="156" height="142" rx="14"/><circle class="a-dot" cx="124" cy="66" r="16"/><circle cx="166" cy="66" r="16" fill="#222021"/><circle cx="206" cy="66" r="14" fill="none" stroke="#bdb6b1" stroke-width="3"/><path class="a-cut" d="M108 108h104M108 132h62"/></svg><h3>Brands from a URL</h3><p>Colours, fonts, and logo are read from your website.</p></div>
         <div class="card-link"><svg viewBox="0 0 320 190" aria-hidden="true"><path class="a-body" d="M92 34h136a14 14 0 0 1 14 14v72a14 14 0 0 1-14 14h-72l-32 28v-28H92a14 14 0 0 1-14-14V48a14 14 0 0 1 14-14z"/><path class="a-cut" d="M102 66h96M102 90h52"/><path class="a-line" d="m180 100 10 10 20-22"/></svg><h3>Revise with a comment</h3><p>Say what to change. Older versions are kept.</p></div>
         <div class="card-link"><svg viewBox="0 0 320 190" aria-hidden="true"><rect class="a-body" x="82" y="24" width="156" height="142" rx="14"/><path class="a-line" d="m126 72-22 23 22 23M194 72l22 23-22 23M172 62l-24 66"/></svg><h3>REST API</h3><p>Call it from n8n or any app with an API key.</p></div>
@@ -111,12 +111,12 @@ docker compose up -d</pre><button type="button" class="copy" data-done="Copied">
 
     <section class="panel faq" id="faq">
       <div><h2>Questions</h2><p class="lede">Something missing? Open an <a href="https://github.com/xfrends/thumbnail-service/issues">issue</a>.</p></div>
-      <div><details><summary>Does it cost anything?</summary><p>The app does not. Illustrations use the Workers AI quota of your own Cloudflare account.</p></details><details><summary>Does it work without Cloudflare?</summary><p>Yes, with the text-only Typography template.</p></details><details><summary>What is sent to Cloudflare?</summary><p>The title, summary, tags, revision comments, and image description. The card itself is composed on your server.</p></details><details><summary>Where are the images stored?</summary><p>In a Docker volume on your server, next to the SQLite database. Back that volume up.</p></details><details><summary>Can I add a template?</summary><p>Yes. Add one object to <code>src/templates.ts</code>; the API and dashboard pick it up.</p></details></div>
+      <div><details><summary>Does it cost anything?</summary><p>The app does not. Illustrations use the Workers AI quota of your own Cloudflare account.</p></details><details><summary>Does it work without Cloudflare?</summary><p>Yes. Upload your own images, or use a text-only template.</p></details><details><summary>What is sent to Cloudflare?</summary><p>The title, summary, tags, revision comments, and image description. The card itself is composed on your server.</p></details><details><summary>Where are the images stored?</summary><p>In a Docker volume on your server, next to the SQLite database. Back that volume up.</p></details><details><summary>Can I add a template?</summary><p>Yes. Add one object to <code>src/templates.ts</code>; the API and dashboard pick it up.</p></details></div>
     </section>
 
     <section class="panel" id="limits">
       <h2>Limits</h2>
-      <ul class="limits"><li>Cards are always 1200×630.</li><li>Once the daily Workers AI quota is used up, only the text template works.</li><li>Brands read from a URL are a best guess; check them before saving.</li><li>One instance only, since the data lives in SQLite.</li></ul>
+      <ul class="limits"><li>Cards are always 1200×630.</li><li>Once the daily Workers AI quota is used up, only your own images and the text-only templates work.</li><li>Brands read from a URL are a best guess; check them before saving.</li><li>One instance only, since the data lives in SQLite.</li></ul>
     </section>
   </div>
 

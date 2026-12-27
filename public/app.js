@@ -17,7 +17,8 @@ let selected = null; // version number on screen
 let busy = false;
 
 async function api(path, { method = 'GET', body } = {}) {
-  const response = await fetch(`/api${path}`, { method, ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}) })
+  const form = body instanceof FormData; // the browser sets its own content type for a form
+  const response = await fetch(`/api${path}`, { method, ...(form ? { body } : body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}) })
     .catch(() => { throw new Error('Cannot reach the server'); });
   const payload = await response.json().catch(() => ({}));
   if (response.ok) return payload.data;
@@ -91,7 +92,11 @@ const icon = (path) => {
 const ICONS = {
   split: 'M4 5h16v14H4zM13 5v14M6.500 10h4M6.500 13.500h3', cover: 'M4 5h16v14H4zM4 13l4-3.500 4.500 4L15.500 11l4.500 4M7 16.500h4',
   light: 'M4 5h16v14H4zM12.500 8h5v8h-5zM6.500 10.500h3.500M6.500 13.500h2.500', spotlight: 'M4 5h16v14H4zM12 13a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM8.500 16h7',
-  type: 'M5 8V5h14v3M12 5v14M9 19h6', other: 'M4 5h16v14H4z',
+  banner: 'M4 5h16v14H4zM6.500 13.500h11M6.500 16.500h7', panel: 'M4 5h16v14H4zM6.500 11h7v5.500h-7z', editorial: 'M4 5h16v14H4zM10.500 5v14M13 10h4.500M13 13.500h3',
+  diagonal: 'M4 5h16v14H4zM14 5l-3 14M6.500 10h3.500M6.500 13.500h2.500', window: 'M4 5h16v14H4zM4 9h16M6.500 7h.010M9 7h.010', polaroid: 'M6 4h12v16H6zM8.500 6.500h7v8h-7z',
+  arch: 'M7 20v-9a5 5 0 0110 0v9zM4 20h16', strip: 'M4 5h16v14H4zM4 11.500h16M6.500 15.500h8',
+  type: 'M5 8V5h14v3M12 5v14M9 19h6', gradient: 'M4 5h16v14H4zM8 10.500h8M9.500 13.500h5', grid: 'M4 5h16v14H4zM9.300 5v14M14.700 5v14M4 12h16', poster: 'M4 5h16v14H4zM6.500 8.500h9M6.500 11.500h6M4 15.500h16',
+  quote: 'M10 7c-3 1-4.500 3-4.500 6v4H10v-4.500H7.500M18.500 7c-3 1-4.500 3-4.500 6v4h4.500v-4.500H16', more: 'M5 12h14M13 6l6 6-6 6', other: 'M4 5h16v14H4z',
   add: 'M12 5v14M5 12h14', revise: 'M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19zM13.500 7l3.500 3.500', download: 'M12 4v11M7.500 10.500L12 15l4.500-4.500M5 20h14', remove: 'M4.500 7h15M9.500 7V4h5v3M6.500 7l1 13h9l1-13M10.500 11v5M13.500 11v5',
 };
 const moment = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -102,7 +107,9 @@ function showHome() {
   current = null;
   show('home');
   $('#ai-missing').hidden = settings.cloudflare.ready;
-  $('#quick').replaceChildren(...templates.map((item) => el('a', { href: `#/new/${item.id}`, title: item.description }, icon(ICONS[item.id] ?? ICONS.other), el('span', { textContent: item.name }))));
+  // Two rows; the last place leads to the full list.
+  const quick = (href, title, path, name) => el('a', { href, title }, icon(path), el('span', { textContent: name }));
+  $('#quick').replaceChildren(...templates.slice(0, 9).map((item) => quick(`#/new/${item.id}`, item.description, ICONS[item.id] ?? ICONS.other, item.name)), quick('#/new', 'Choose from all templates', ICONS.more, `All ${templates.length} templates`));
   const events = thumbnails.flatMap((item) => item.versions.map((entry) => ({ entry, at: new Date(entry.created_at) })));
   $('#stats').hidden = !events.length;
   if (events.length) renderChart(events);
@@ -177,7 +184,58 @@ function renderTemplates(name, brandId, chosen) {
   };
   holder.replaceChildren(...templates.map((item) => el('label', { title: item.description },
     radio(item),
-    el('span', {}, el('img', { src: item.preview_url + query, alt: '', width: 1200, height: 630 }), el('b', { textContent: item.name })))));
+    el('span', {}, el('img', { loading: 'lazy', src: item.preview_url + query, alt: '', width: 1200, height: 630 }), el('b', { textContent: item.name })))));
+}
+
+/** The choice between a drawn and an uploaded picture. It is hidden while a text-only template is picked. */
+function pictureField(id, templateName) {
+  const root = $(`#${id}`);
+  const [drop, input, preview] = [root.querySelector('.drop'), root.querySelector('.file'), root.querySelector('img')];
+  const errorNode = root.closest('form').querySelector('.error');
+  const modes = [...root.querySelectorAll('[type=radio]')];
+  let file = null;
+  const mode = () => (root.hidden ? null : modes.find((item) => item.checked).value);
+  const choose = (next) => {
+    if (preview.src) URL.revokeObjectURL(preview.src);
+    file = next;
+    input.value = '';
+    preview.hidden = !file;
+    if (file) preview.src = URL.createObjectURL(file); else preview.removeAttribute('src');
+    root.querySelector('.actions .button').textContent = file ? 'Choose another file' : 'Choose file';
+  };
+  const pick = (next) => {
+    if (!next) return;
+    errorNode.textContent = !['image/png', 'image/jpeg', 'image/webp'].includes(next.type) ? 'The picture must be PNG, JPEG, or WebP' : next.size > 10 * 1024 * 1024 ? 'The picture must be 10 MB or smaller' : '';
+    if (!errorNode.textContent) choose(next);
+  };
+  const update = () => {
+    const chosen = root.closest('form').elements[templateName]?.value;
+    root.hidden = templates.find((item) => item.id === chosen)?.uses_ai === false;
+    drop.hidden = mode() !== 'upload';
+  };
+  input.addEventListener('change', () => pick(input.files[0]));
+  root.closest('section').addEventListener('change', ({ target }) => { if (modes.includes(target) || target.name === templateName) update(); });
+  for (const type of ['dragover', 'dragleave', 'drop']) drop.addEventListener(type, (event) => {
+    event.preventDefault();
+    drop.classList.toggle('over', type === 'dragover');
+    if (type === 'drop') pick(event.dataTransfer.files[0]);
+  });
+  return {
+    mode, update,
+    file: () => (mode() === 'upload' ? file : null),
+    reset(value) { choose(null); for (const item of modes) item.checked = item.value === value; update(); },
+  };
+}
+const createPicture = pictureField('create-picture', 'create-template');
+const revisePicture = pictureField('revise-picture', 'revise-template');
+
+/** JSON, or a form when there is a picture to send. */
+function withPicture(body, file) {
+  if (!file) return body;
+  const form = new FormData();
+  for (const [name, value] of Object.entries(body)) form.append(name, value);
+  form.append('image', file);
+  return form;
 }
 
 const NAV = { home: 'home', gallery: 'gallery', create: 'gallery', detail: 'gallery', brands: 'brands', 'brand-editor': 'brands', integrations: 'integrations', settings: 'settings', profile: 'profile' };
@@ -189,7 +247,10 @@ function show(id) {
   if (id !== 'gallery') $('#search').value = '';
   if (changed) scrollTo(0, 0);
 }
-const pickBrand = (template) => renderTemplates('create-template', $('#brand').value, templates.some((item) => item.id === template) ? template : brands.find((brand) => brand.id === $('#brand').value).default_template);
+const pickBrand = (template) => {
+  renderTemplates('create-template', $('#brand').value, templates.some((item) => item.id === template) ? template : brands.find((brand) => brand.id === $('#brand').value).default_template);
+  createPicture.update();
+};
 
 function showCreate(template) {
   current = null;
@@ -198,6 +259,7 @@ function showCreate(template) {
   $('#brand').replaceChildren(...brands.map((brand) => el('option', { value: brand.id, textContent: brand.name })));
   if (brands.some((brand) => brand.id === picked)) $('#brand').value = picked;
   pickBrand(template);
+  createPicture.reset(settings.cloudflare.ready ? 'ai' : 'upload');
 }
 
 function showDetail(thumbnail, number = thumbnail.versions.at(-1).version) {
@@ -226,11 +288,12 @@ function renderVersion() {
     button.setAttribute('aria-pressed', String(entry.version === selected));
     return button;
   }));
-  const facts = [['Brand', current.brand.name], ['Template', templateName(item.template)], ['Revision comment', item.comment && `${item.comment} (from v${item.from_version})`]];
+  const facts = [['Brand', current.brand.name], ['Template', templateName(item.template)], ['Picture', templates.find(({ id }) => id === item.template)?.uses_ai && { ai: 'AI illustration', upload: 'Uploaded' }[item.image_source]], ['Revision comment', item.comment && `${item.comment} (from v${item.from_version})`]];
   $('#facts').replaceChildren(...facts.filter(([, value]) => value).flatMap(([name, value]) => [el('dt', { textContent: name }), el('dd', { textContent: value })]));
   $('#revise-from').textContent = `from v${item.version}`;
   $('#headline').value = item.headline;
   renderTemplates('revise-template', current.brand.id, item.template);
+  revisePicture.reset('keep');
 }
 
 const slugify = (text) => text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
@@ -649,8 +712,10 @@ $('#create-form').addEventListener('submit', (event) => {
   const brand = $('#brand').value;
   const body = { title: $('#title').value.trim(), category: $('#category').value.trim(), summary: $('#summary').value.trim(), template, brand };
   if (!body.title) { errorNode.textContent = 'Enter a title first'; return; }
+  const file = createPicture.file();
+  if (createPicture.mode() === 'upload' && !file) { errorNode.textContent = 'Choose a picture to upload first'; return; }
   during(form.querySelector('button.primary'), 'Creating…', errorNode, async () => {
-    showDetail(await api('/thumbnails', { method: 'POST', body }));
+    showDetail(await api('/thumbnails', { method: 'POST', body: withPicture(body, file) }));
     location.hash = `#/t/${current.id}`;
   });
 });
@@ -663,11 +728,13 @@ $('#revise-form').addEventListener('submit', (event) => {
   const comment = $('#comment').value.trim();
   const headline = $('#headline').value.trim();
   const template = form.elements['revise-template'].value;
-  const body = { from: base.version, ...(comment ? { comment } : {}), ...(headline && headline !== base.headline ? { headline } : {}), ...(template !== base.template ? { template } : {}) };
-  if (Object.keys(body).length === 1) body.template = template; // nothing changed: render again, for a brand that was edited
+  const body = { from: base.version, ...(comment ? { comment } : {}), ...(headline && headline !== base.headline ? { headline } : {}), ...(template !== base.template ? { template } : {}), ...(revisePicture.mode() === 'ai' ? { generate: true } : {}) };
+  const file = revisePicture.file();
+  if (revisePicture.mode() === 'upload' && !file) { errorNode.textContent = 'Choose a picture to upload first'; return; }
+  if (Object.keys(body).length === 1 && !file) body.template = template; // nothing changed: render again, for a brand that was edited
   const id = current.id;
   during(form.querySelector('button.primary'), 'Creating new version…', errorNode, async () => {
-    const result = await api(`/thumbnails/${id}/versions`, { method: 'POST', body });
+    const result = await api(`/thumbnails/${id}/versions`, { method: 'POST', body: withPicture(body, file) });
     $('#comment').value = '';
     showDetail(result);
   });

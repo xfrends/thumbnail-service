@@ -219,6 +219,17 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 #brand-previews img:first-child { grid-column: 1 / -1; }
 #brand-previews img:not([src]) { visibility: hidden; }
 
+.segments { display: flex; margin-top: 6px; padding: 4px; gap: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); }
+.segments label { position: relative; flex: 1 1 auto; margin: 0; cursor: pointer; }
+.segments input { position: absolute; opacity: 0; pointer-events: none; }
+.segments span { display: block; padding: 6px 8px; border-radius: 8px; color: inherit; font-weight: 500; text-align: center; }
+.segments :checked + span { background: var(--raised); color: var(--text); }
+.segments :focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.drop { display: grid; margin-top: 10px; padding: 14px; gap: 12px; border: 1px dashed var(--line); border-radius: 12px; }
+.drop.over { border-color: var(--accent); }
+.drop img { display: block; width: 100%; max-height: 220px; border-radius: 8px; object-fit: contain; background: var(--field); }
+.drop .small { margin: 0; }
+
 .wide { width: 100%; margin-top: 22px; }
 .check { display: flex; margin: 10px 0 0; align-items: center; gap: 8px; font-weight: 400; }
 

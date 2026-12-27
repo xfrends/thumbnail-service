@@ -60,7 +60,7 @@
       <section id="home" class="railed" hidden>
         <div class="page">
           <h1>Dashboard</h1>
-          <p id="ai-missing" class="notice" hidden>Illustrations are off. <a href="#/settings">Connect Cloudflare</a></p>
+          <p id="ai-missing" class="notice" hidden>AI illustrations are off. <a href="#/settings">Connect Cloudflare</a>, or upload your own pictures.</p>
           <div id="quick" class="quick"></div>
           <div id="stats" class="stats">
             <div class="bar"><h2>Last 14 days</h2><p class="hero"><b id="stats-total"></b> <span>images</span></p></div>
@@ -98,6 +98,14 @@
             <input id="category" maxlength="40" placeholder="Blog">
             <label for="summary">Summary <span>(optional)</span></label>
             <textarea id="summary" rows="4" maxlength="1000"></textarea>
+            <fieldset id="create-picture" class="picture"><legend>Picture</legend>
+              <div class="segments"><label><input type="radio" name="create-picture-mode" value="ai" checked><span>AI illustration</span></label><label><input type="radio" name="create-picture-mode" value="upload"><span>Upload</span></label></div>
+              <div class="drop" hidden>
+                <img alt="Chosen picture" hidden>
+                <p class="note small">PNG, JPEG, or WebP, up to 10 MB. Drop it here or choose a file.</p>
+                <div class="actions"><label class="button" for="create-picture-file">Choose file</label><input id="create-picture-file" class="file" type="file" accept="image/png,image/jpeg,image/webp"></div>
+              </div>
+            </fieldset>
             <label for="brand">Brand</label>
             <select id="brand"></select>
             <button class="primary wide">Create thumbnail</button>
@@ -128,6 +136,14 @@
             <label for="headline">Headline</label>
             <textarea id="headline" rows="2" maxlength="200" required></textarea>
             <fieldset><legend>Template</legend><div class="templates" data-name="revise-template"></div></fieldset>
+            <fieldset id="revise-picture" class="picture"><legend>Picture</legend>
+              <div class="segments"><label><input type="radio" name="revise-picture-mode" value="keep" checked><span>Keep</span></label><label><input type="radio" name="revise-picture-mode" value="upload"><span>Upload</span></label><label><input type="radio" name="revise-picture-mode" value="ai"><span>New AI picture</span></label></div>
+              <div class="drop" hidden>
+                <img alt="Chosen picture" hidden>
+                <p class="note small">PNG, JPEG, or WebP, up to 10 MB. Drop it here or choose a file.</p>
+                <div class="actions"><label class="button" for="revise-picture-file">Choose file</label><input id="revise-picture-file" class="file" type="file" accept="image/png,image/jpeg,image/webp"></div>
+              </div>
+            </fieldset>
             <button class="primary">Create new version</button>
             <p class="error" role="alert"></p>
           </form>

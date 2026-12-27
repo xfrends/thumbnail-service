@@ -10,6 +10,8 @@ export type Version = {
   version: number; template: string; headline: string; scene: string | null; comment: string | null;
   from_version: number | null; card: string; art: string | null; art_tone: Tone | null; created_at: string;
 };
+/** Only a drawn picture has a background it was drawn on. */
+export const isUpload = ({ art, art_tone }: Pick<Version, 'art' | 'art_tone'>) => art !== null && art_tone === null;
 export type Thumbnail = {
   id: number; title: string; summary: string | null; category: string; tags: string[];
   /** The saved brand, or null for one sent with the request; `design` is how it looked when the thumbnail was made. */
