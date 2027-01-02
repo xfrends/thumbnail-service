@@ -64,6 +64,18 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       initContainers:
+        # Only does something on a CPU without SSE4.2, where the official sharp does not load. Use the version of sharp in package-lock.json.
+        - name: sharp
+          image: ghcr.io/xfrends/sharp-legacy-x64:1
+          args: ["0.35.6", /sharp]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: sharp
+              mountPath: /sharp
         # Fails when R2 has no database. An empty one would open the registration form to whoever comes first.
         - name: restore
           image: litestream/litestream:0.5.22
@@ -149,6 +161,8 @@ spec:
               mountPath: /data
             - name: tmp
               mountPath: /tmp
+            - name: sharp
+              mountPath: /app/node_modules/sharp/src/build/Release
       volumes:
         - name: data
           emptyDir: {}
@@ -156,6 +170,8 @@ spec:
           configMap:
             name: thumbnail-service-litestream
         - name: tmp
+          emptyDir: {}
+        - name: sharp
           emptyDir: {}
 ---
 apiVersion: v1
