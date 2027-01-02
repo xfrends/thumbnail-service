@@ -1,9 +1,9 @@
 import { chmodSync, closeSync, mkdirSync, openSync } from 'node:fs';
-import { readFile, rm, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { BASE, FIRST_BRAND, type Brand, type Design } from './brand.ts';
+import { LocalFiles, type Files } from './files.ts';
 import type { Tone } from './templates.ts';
 
 export type Version = {
@@ -26,20 +26,22 @@ export type NewThumbnail = Pick<Thumbnail, 'title' | 'summary' | 'category' | 't
 // Older databases also have slug and applied_version, which nothing uses any more.
 const COLUMNS = 'id, title, summary, category, tags, brand_id, design, created_at';
 
-/** Metadata in SQLite, images as files next to it. */
+/** Metadata in SQLite, images as files next to it unless another place is given. */
 export class Store {
   private db: DatabaseSync;
-  private files: string;
+  private files: Files;
 
-  constructor(dataDir: string) {
-    this.files = join(dataDir, 'images');
-    mkdirSync(this.files, { recursive: true });
+  constructor(dataDir: string, files: Files = new LocalFiles(join(dataDir, 'images'))) {
+    this.files = files;
+    mkdirSync(dataDir, { recursive: true });
     const file = join(dataDir, 'thumbnails.db');
     // Platform keys are in here, so only the owner may read it. SQLite gives its other files the same mode.
     closeSync(openSync(file, 'a'));
     for (const name of [file, `${file}-wal`, `${file}-shm`]) try { chmodSync(name, 0o600); } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
     this.db = new DatabaseSync(file);
     this.db.exec(`
+      -- Litestream, when it runs next to this, locks the database for a moment now and then.
+      PRAGMA busy_timeout = 5000;
       PRAGMA journal_mode = WAL;
       PRAGMA foreign_keys = ON;
       CREATE TABLE IF NOT EXISTS thumbnails (
@@ -120,17 +122,17 @@ export class Store {
   async remove(thumbnail: Thumbnail) {
     this.db.prepare('DELETE FROM thumbnails WHERE id = ?').run(thumbnail.id);
     const names = new Set(thumbnail.versions.flatMap((version) => [version.card, version.art]).filter((name) => name !== null));
-    await Promise.all([...names].map((name) => rm(join(this.files, name), { force: true })));
+    await Promise.all([...names].map((name) => this.files.remove(name)));
   }
 
   async saveFile(bytes: Buffer, extension: 'png' | 'jpg') {
     const name = `${randomUUID()}.${extension}`;
-    await writeFile(join(this.files, name), bytes);
+    await this.files.save(name, bytes);
     return name;
   }
 
   readFile(name: string) {
-    return readFile(join(this.files, name));
+    return this.files.read(name);
   }
 
   account(): Account | null {

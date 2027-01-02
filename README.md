@@ -46,7 +46,11 @@ Buka `http://<ip-server>:8787` dan buat akun (lihat di bawah). Tanpa Docker: Nod
 ## k3s
 
 Manifest memakai namespace `apps`. Selama image-nya private, cluster butuh token GitHub (`read:packages`) untuk mengambilnya.
-Script ini menyimpannya lewat SSH dari laptop (Node.js 24). Key lain diisi di dashboard.
+Gambar dan database disimpan di Cloudflare R2, jadi pod bisa pindah ke node mana pun: gambar ditulis langsung ke bucket,
+SQLite disalin terus-menerus oleh [Litestream](https://litestream.io) dan dipulihkan saat pod mulai. Buat bucket private dan
+R2 API token **Object Read & Write** khusus bucket itu. Database berisi key platform tanpa enkripsi, jadi jangan buka bucket-nya ke publik.
+
+Script ini menyimpan kedua akses lewat SSH dari laptop (Node.js 24). Key lain diisi di dashboard.
 
 ```bash
 npm ci && npm run setup:k3s -- <host ssh node>
@@ -56,12 +60,18 @@ kubectl -n apps rollout status deploy/thumbnail-service
 
 - Dari n8n di cluster yang sama: `http://thumbnail-service.apps.svc.cluster.local:8787/api`.
 - Daftarkan akun dashboard sebelum memasang Ingress: `kubectl -n apps port-forward svc/thumbnail-service 8787`, lalu buka `http://localhost:8787`.
-  Reset akun: `kubectl -n apps exec deploy/thumbnail-service -- node src/reset-account.ts`. Menghapus PVC juga membuka pendaftaran lagi.
+  Reset akun: `kubectl -n apps exec deploy/thumbnail-service -- node src/reset-account.ts`. Menghapus isi bucket juga menghapus akunnya.
 - Dashboard: `kubectl apply -f k8s/ingress.yaml` setelah mengganti host `thumbnail.example.com` dengan domain Anda, lalu tambahkan public hostname yang sama
   di Cloudflare Tunnel ke `http://traefik.kube-system.svc.cluster.local:80`. Tanpa Ingress: `kubectl -n apps port-forward svc/thumbnail-service 8787`.
 - Pemasangan lama dengan secret `thumbnail-service` tetap berjalan; isinya dipakai sampai key diisi di dashboard.
 - Memperbarui ke image terbaru: `kubectl -n apps rollout restart deploy/thumbnail-service`.
-- Jangan menambah replika (SQLite). Menghapus PVC `thumbnail-service-data` menghapus semua riwayat.
+- Jangan menambah replika (SQLite). Menghapus isi bucket menghapus semua riwayat.
+- Kalau node mati mendadak, perubahan pada detik-detik terakhir bisa hilang.
+- **Pemasangan baru**: bucket masih kosong, jadi container `restore` sengaja gagal. Untuk pertama kali saja, tambahkan `-if-replica-exists` ke `args`-nya,
+  daftarkan akun, lalu hapus lagi dan apply ulang.
+- **Pindah dari PVC**: salin dulu isi `/data/images` ke `images/` di bucket, lalu
+  `kubectl -n apps scale deploy/thumbnail-service --replicas=0`, apply ConfigMap dari `k8s/thumbnail-service.yaml`, jalankan `k8s/migrate-to-r2.yaml` sampai selesai,
+  dan apply `k8s/thumbnail-service.yaml`. Hapus PVC lama setelah semuanya dicek.
 
 ## Brand
 

@@ -1,0 +1,29 @@
+# Once, for an installation that still has its database on the volume thumbnail-service-data: copies it to R2. See "Pindah dari PVC" in README.md.
+# The deployment must be scaled to 0 first. The volume is only read from, apart from Litestream's own bookkeeping.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: thumbnail-service-to-r2
+  namespace: apps
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: litestream
+          image: litestream/litestream:0.5.22
+          args: [replicate, -once, -force-snapshot]
+          envFrom:
+            - secretRef: { name: thumbnail-service-r2 }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: litestream, mountPath: /etc/litestream.yml, subPath: litestream.yml }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: thumbnail-service-data }
+        - name: litestream
+          configMap: { name: thumbnail-service-litestream }
